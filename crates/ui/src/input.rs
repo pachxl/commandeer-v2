@@ -218,6 +218,11 @@ impl App {
             self.escape();
             return true;
         }
+        // Ctrl+, opens Settings from anywhere in the palette.
+        if vk == VK_OEM_COMMA && m.ctrl && !m.alt && !m.shift && !m.win {
+            self.navigate_to(commandeer_core::SETTINGS_COMMAND_ID.to_string());
+            return true;
+        }
         // v1's palette shortcut: Ctrl+G toggles Game Mode (not in text forms).
         if vk.0 == u16::from(b'G')
             && m.ctrl

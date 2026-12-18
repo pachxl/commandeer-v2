@@ -21,7 +21,7 @@ use commandeer_core::{
 use crate::hotkey::{self, Slot};
 
 /// Root command id (v1's, so v1 deep links keep working).
-pub const SETTINGS_ID: &str = "builtin:settings";
+pub const SETTINGS_ID: &str = commandeer_core::SETTINGS_COMMAND_ID;
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 const ON: Color = Color::rgba(158.0 / 255.0, 206.0 / 255.0, 106.0 / 255.0, 1.0);

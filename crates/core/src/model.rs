@@ -13,6 +13,9 @@ use std::time::Duration;
 use crate::ctx::Ctx;
 use crate::theme::Color;
 
+/// Root id of the Settings command (opened by `Ctrl+,` in the palette and the tray menu).
+pub const SETTINGS_COMMAND_ID: &str = "builtin:settings";
+
 /// Runs when an item is activated (Enter / click). Worker thread.
 pub type ActionFn = Arc<dyn Fn(&Ctx) -> StepResult + Send + Sync>;
 /// Loads the rows of a list step. Worker thread. `Err` is shown in place of the list.

@@ -9,7 +9,7 @@ features were kept and which were removed on purpose.
 ## Features
 
 - **Palette**: global toggle hotkey (default `Ctrl+Space`), Game Mode with its
-  own hotkey (default `Alt+Space`, `Ctrl+G` toggles Game Mode inside the
+  own hotkey (default `Alt+Space`, `Ctrl+G` toggles Game Mode and `Ctrl+,` opens Settings inside the
   palette), tray icon. Fuzzy filtering ranked with frecency, list and grid
   layouts, a detail pane, breadcrumbs, toasts / HUD. Step kinds: list, text
   input with live preview, slider, form, confirmation, hotkey capture and a
