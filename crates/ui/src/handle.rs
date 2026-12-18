@@ -26,6 +26,8 @@ pub enum Msg {
     ApplyAppearance,
     PreviewTheme(Option<String>),
     NavigateTo(String),
+    /// Re-read `frecency.json` (after the v1 import replaced it).
+    ReloadFrecency,
     // ── Worker results ──
     RootCommands {
         gen: u64,

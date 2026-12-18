@@ -199,6 +199,9 @@ pub fn plan_label(plan: &str) -> String {
         .join(" ")
 }
 
+/// Cache file under `paths::cache_dir()`.
+pub const CACHE_FILE: &str = "codex-usage.json";
+
 pub struct CodexPanel {
     poller: Poller<CodexUsage>,
 }
@@ -212,7 +215,7 @@ impl Default for CodexPanel {
 impl CodexPanel {
     pub fn new() -> Self {
         CodexPanel {
-            poller: Poller::new("codex-usage", "codex-usage.json", POLICY, |_| true, fetch),
+            poller: Poller::new("codex-usage", CACHE_FILE, POLICY, |_| true, fetch),
         }
     }
 }

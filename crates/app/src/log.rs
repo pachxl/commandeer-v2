@@ -77,7 +77,7 @@ fn rotate_if_big() {
     }
 }
 
-fn timestamp() -> String {
+pub fn timestamp() -> String {
     let t = unsafe { GetLocalTime() };
     format!(
         "{:04}-{:02}-{:02} {:02}:{:02}:{:02}.{:03}",

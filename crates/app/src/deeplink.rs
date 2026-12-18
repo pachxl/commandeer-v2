@@ -9,6 +9,7 @@
 //! | `commandeer://command/<id>`, legacy `commandeer://run/<id>` | navigate to root item `<id>` — never runs a leaf action |
 //! | `--quit` | quit the running instance |
 //! | `--autostart` | started at login: start hidden, no "running" HUD |
+//! | `--import-v1` | re-import Commandeer v1's settings (no takeover); `--dry-run` is handled before routing |
 //!
 //! `<id>` may be percent-encoded (`settings%3Aopen` → `settings:open`).
 
@@ -20,6 +21,8 @@ pub enum Route {
     Navigate(String),
     Quit,
     Autostart,
+    /// `--import-v1`: re-import v1 settings, notes, frecency and themes.
+    ImportV1,
 }
 
 /// Route for a process's arguments (without the program name).
@@ -34,6 +37,9 @@ pub fn parse_args<S: AsRef<str>>(args: &[S]) -> Route {
     }
     if let Some(route) = args.iter().find_map(|a| parse_url(a)) {
         return route;
+    }
+    if args.iter().any(|a| a.eq_ignore_ascii_case("--import-v1")) {
+        return Route::ImportV1;
     }
     if args.iter().any(|a| a.eq_ignore_ascii_case("--autostart")) {
         return Route::Autostart;
@@ -130,6 +136,9 @@ mod tests {
             Route::Navigate("a/b".into())
         );
         assert_eq!(parse_args(&["--unknown"]), Route::Toggle);
+        assert_eq!(parse_args(&["--import-v1"]), Route::ImportV1);
+        assert_eq!(parse_args(&["--IMPORT-V1", "--autostart"]), Route::ImportV1);
+        assert_eq!(parse_args(&["--import-v1", "--quit"]), Route::Quit);
     }
 
     #[test]

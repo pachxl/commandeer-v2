@@ -291,6 +291,23 @@ pub fn settings_items(cfg: &Config) -> Vec<Item> {
                 crate::host::start_screenshot(ctx);
                 StepResult::Close
             }),
+        Item::new("settings:import-v1", "Import Settings from Commandeer v1")
+            .sublabel("Replace settings, notes, command ranking and themes with Commandeer v1's")
+            .named_icon("update")
+            .keywords(["import", "migrate", "migration", "v1", "legacy"])
+            .action_label("Import")
+            .confirm(Confirm {
+                title: "Import from Commandeer v1?".into(),
+                message: "Your current settings, notes, command ranking and themes are replaced with Commandeer v1's. \
+                          v1 itself is not changed."
+                    .into(),
+                confirm_label: "Import".into(),
+                destructive: true,
+            })
+            .action(|ctx| {
+                crate::migrate::import_live_and_toast(ctx);
+                StepResult::Reload
+            }),
         Item::new("settings:reset", "Reset to Defaults")
             .sublabel("Theme, hotkeys, panels, scripts directory and every other setting")
             .named_icon("refresh")
@@ -733,6 +750,7 @@ mod tests {
             "settings:open-scripts",
             "settings:open-data",
             "settings:test-screenshot",
+            "settings:import-v1",
             "settings:reset",
             "settings:quit",
             "settings:about",
@@ -936,6 +954,11 @@ mod tests {
         let c = ctx(cfg);
         let item = find(&settings_items(&c.config.get()), "settings:reset");
         assert!(item.confirm.as_ref().is_some_and(|c| c.destructive));
+        let import = find(&settings_items(&c.config.get()), "settings:import-v1");
+        assert!(
+            import.confirm.as_ref().is_some_and(|c| c.destructive),
+            "import must confirm"
+        );
         run(&item, &c);
         assert_eq!(c.config.get(), Config::default());
     }

@@ -197,6 +197,9 @@ fn fetch() -> Result<Vec<ClaudeLimit>, FetchError> {
     Ok(limits)
 }
 
+/// Cache file under `paths::cache_dir()`.
+pub const CACHE_FILE: &str = "claude-usage.json";
+
 pub struct ClaudePanel {
     poller: Poller<Vec<ClaudeLimit>>,
 }
@@ -212,7 +215,7 @@ impl ClaudePanel {
         ClaudePanel {
             poller: Poller::new(
                 "claude-usage",
-                "claude-usage.json",
+                CACHE_FILE,
                 POLICY,
                 |l: &Vec<ClaudeLimit>| !l.is_empty(),
                 fetch,

@@ -121,6 +121,20 @@ pub fn sync_hotkeys_blocking() {
     }
 }
 
+/// Re-read `frecency.json` in the palette (after a v1 re-import). No-op
+/// when the host isn't running (tests).
+pub fn reload_frecency() {
+    if let Some(app) = APP.get() {
+        app.palette.reload_frecency();
+    }
+}
+
+/// Re-import v1 into the running instance on a worker thread, then toast.
+pub fn import_v1_live(ctx: &Ctx) {
+    let ctx = ctx.clone();
+    std::thread::spawn(move || crate::migrate::import_live_and_toast(&ctx));
+}
+
 /// Start a region capture (hides the palette first). Ignored while one runs.
 pub fn start_screenshot(ctx: &Ctx) {
     if commandeer_screenshot::is_running() {
@@ -159,8 +173,9 @@ fn create_window() -> Result<HWND> {
 }
 
 /// Create the host window, tray icon, hotkeys and services, act on the
-/// first instance's own `route`, then pump messages until quit.
-pub fn run(palette: Palette, route: Route) -> i32 {
+/// first instance's own `route`, then pump messages until quit. `notice`
+/// (message, is-error) replaces the "running" toast — e.g. the v1 import result.
+pub fn run(palette: Palette, route: Route, notice: Option<(String, bool)>) -> i32 {
     let ctx = palette.ctx();
     let config = ctx.config.clone();
     let hwnd = match create_window() {
@@ -204,8 +219,9 @@ pub fn run(palette: Palette, route: Route) -> i32 {
 
     start_services(&ctx, &config);
 
+    let has_notice = notice.is_some();
     match route {
-        Route::Toggle if hotkey_errors.is_empty() => {
+        Route::Toggle if hotkey_errors.is_empty() && !has_notice => {
             let cfg = config.get();
             let key = cfg.active_hotkey();
             if key.is_empty() {
@@ -214,8 +230,15 @@ pub fn run(palette: Palette, route: Route) -> i32 {
                 ctx.info(format!("Commandeer is running \u{2014} press {key} to open"));
             }
         }
-        Route::Toggle | Route::Autostart | Route::Quit => {}
+        Route::Toggle | Route::Autostart | Route::Quit | Route::ImportV1 => {}
         other => dispatch(other),
+    }
+    if let Some((msg, is_error)) = notice {
+        if is_error {
+            ctx.error(msg);
+        } else {
+            ctx.success(msg);
+        }
     }
     if !hotkey_errors.is_empty() {
         ctx.error(hotkey_errors.join(" \u{00b7} "));
@@ -290,6 +313,7 @@ fn dispatch(route: Route) {
         Route::Navigate(id) => ctx.ui.navigate_to(&id),
         Route::Quit => request_quit(),
         Route::Autostart => {}
+        Route::ImportV1 => import_v1_live(ctx),
     }
 }
 

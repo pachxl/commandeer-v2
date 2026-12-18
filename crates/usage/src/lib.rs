@@ -10,6 +10,8 @@ pub mod claude;
 pub mod codex;
 pub mod notes;
 mod poll;
+
+pub use poll::seed_cache;
 mod time;
 pub mod timezones;
 pub mod tools;

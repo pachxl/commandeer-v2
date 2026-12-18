@@ -1,7 +1,8 @@
 //! Commandeer v2 — native Windows command palette.
 //!
-//! Startup: log + panic hook → single-instance check (a second launch forwards
-//! its arguments and exits) → COM → config → providers/panels from every
+//! Startup: log + panic hook → `--import-v1 --dry-run` (prints and exits) →
+//! single-instance check (a second launch forwards its arguments and exits) →
+//! v1 → v2 migration (first launch / `--import-v1`, see `migrate`) → COM → config → providers/panels from every
 //! crate + settings → palette → host window (tray, hotkeys, services, IPC) →
 //! message loop. See `README.md` for the threading model.
 #![windows_subsystem = "windows"]
@@ -11,6 +12,7 @@ mod host;
 mod hotkey;
 mod instance;
 mod log;
+mod migrate;
 mod registry;
 mod settings;
 mod tray;
@@ -41,9 +43,87 @@ pub fn panels() -> Vec<Arc<dyn Panel>> {
     panels
 }
 
+/// `--import-v1 --dry-run [file]`: print the migration plan (JSON) to `file`
+/// or stdout and exit without changing anything. `None` if not requested.
+fn dry_run(args: &[String]) -> Option<i32> {
+    let has = |flag: &str| args.iter().any(|a| a.eq_ignore_ascii_case(flag));
+    if !has("--import-v1") || !has("--dry-run") {
+        return None;
+    }
+    let pos = args.iter().position(|a| a.eq_ignore_ascii_case("--dry-run"))?;
+    let out = args.get(pos + 1).filter(|a| !a.starts_with("--"));
+    let json = migrate::dry_run_json(&migrate::MigrationEnv::real());
+    match out {
+        Some(path) => match std::fs::write(path, json.as_bytes()) {
+            Ok(()) => {
+                log!("--import-v1 --dry-run: plan written to {path}");
+                Some(0)
+            }
+            Err(e) => {
+                log!("--import-v1 --dry-run: could not write {path}: {e}");
+                Some(1)
+            }
+        },
+        None => {
+            use std::io::Write;
+            // A GUI-subsystem exe has no console: borrow the parent's, unless
+            // stdout was redirected (then the handle is already valid).
+            unsafe {
+                use windows::Win32::System::Console::{
+                    AttachConsole, GetStdHandle, ATTACH_PARENT_PROCESS, STD_OUTPUT_HANDLE,
+                };
+                if GetStdHandle(STD_OUTPUT_HANDLE).map_or(true, |h| h.is_invalid() || h.0.is_null()) {
+                    let _ = AttachConsole(ATTACH_PARENT_PROCESS);
+                }
+            }
+            let mut stdout = std::io::stdout();
+            let ok = stdout
+                .write_all(json.as_bytes())
+                .and_then(|_| stdout.write_all(b"\n"))
+                .and_then(|_| stdout.flush());
+            Some(if ok.is_ok() { 0 } else { 1 })
+        }
+    }
+}
+
+/// The v1 → v2 migration, before the config is loaded and anything is
+/// registered: `--import-v1` re-imports (no takeover); otherwise the
+/// automatic first-run migration if it hasn't happened yet. Returns the toast.
+fn migrate_v1(route: &Route) -> Option<(String, bool)> {
+    let env = migrate::MigrationEnv::real();
+    let manual = *route == Route::ImportV1;
+    if !manual && !migrate::needs_automatic(&env) {
+        return None;
+    }
+    // Never let the migration keep Commandeer from starting.
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        if manual {
+            migrate::run_manual_offline(&env)
+        } else {
+            migrate::run_automatic(&env)
+        }
+    }));
+    match result {
+        Ok(outcome) => match outcome.toast() {
+            None if manual => Some(("No Commandeer v1 data found to import".into(), true)),
+            toast => toast,
+        },
+        Err(_) => {
+            log!("migration: panicked; continuing without it");
+            Some((
+                "Importing your Commandeer v1 settings failed \u{2014} see the log".into(),
+                true,
+            ))
+        }
+    }
+}
+
 fn main() {
     log::init();
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if let Some(code) = dry_run(&args) {
+        std::process::exit(code);
+    }
     let route = deeplink::parse_args(&args);
 
     let Some(_instance) = instance::acquire() else {
@@ -64,6 +144,7 @@ fn main() {
         std::process::id()
     );
 
+    let notice = migrate_v1(&route);
     unsafe {
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
     }
@@ -79,7 +160,7 @@ fn main() {
             std::process::exit(1);
         }
     };
-    let code = host::run(palette, route);
+    let code = host::run(palette, route, notice);
     log!("exited ({code})");
     std::process::exit(code);
 }

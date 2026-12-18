@@ -251,6 +251,9 @@ fn fetch() -> Result<Vec<AntigravityGroup>, FetchError> {
     parse_usage_output(&run_agy_usage(&agy, &log)?)
 }
 
+/// Cache file under `paths::cache_dir()`.
+pub const CACHE_FILE: &str = "antigravity-usage.json";
+
 pub struct AntigravityPanel {
     poller: Poller<Vec<AntigravityGroup>>,
 }
@@ -266,7 +269,7 @@ impl AntigravityPanel {
         AntigravityPanel {
             poller: Poller::new(
                 "antigravity-usage",
-                "antigravity-usage.json",
+                CACHE_FILE,
                 POLICY,
                 |g: &Vec<AntigravityGroup>| !g.is_empty(),
                 fetch,

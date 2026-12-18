@@ -11,9 +11,10 @@ use windows::Win32::System::Registry::{
     HKEY_CURRENT_USER, KEY_QUERY_VALUE, KEY_SET_VALUE, REG_OPTION_NON_VOLATILE, REG_SZ, REG_VALUE_TYPE,
 };
 
-const PROTOCOL_KEY: &str = r"Software\Classes\commandeer";
-const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
-/// Same value name v1 used, so v2 replaces (rather than duplicates) v1's entry.
+pub const PROTOCOL_KEY: &str = r"Software\Classes\commandeer";
+pub const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+/// Same value as v1's `commandeer` (value names are case-insensitive), so v2
+/// replaces rather than duplicates v1's entry.
 const RUN_VALUE: &str = "Commandeer";
 
 fn err(what: &str, code: WIN32_ERROR) -> String {

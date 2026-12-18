@@ -134,6 +134,17 @@ impl<T> PollState<T> {
     }
 }
 
+/// Seed a panel's cache file with data fetched elsewhere (the v1 → v2
+/// migration): shown instantly on the next start, refetched on first poll.
+pub fn seed_cache<T: Serialize>(path: &Path, data: &T, fetched_at_ms: i64) -> std::io::Result<()> {
+    let state = PollState {
+        data: Some(data),
+        fetched_at: fetched_at_ms,
+        ..Default::default()
+    };
+    write_atomic(path, &state)
+}
+
 /// Result of one `Poller::poll` call.
 pub struct Snapshot<T> {
     pub state: PollState<T>,
@@ -531,6 +542,33 @@ mod tests {
         let p2 = make(calls.clone());
         let snap = p2.poll(Duration::from_secs(15));
         assert_eq!(snap.state.data, Some(vec![42]));
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn seeded_cache_is_shown_and_refetched() {
+        let dir = temp_dir("seed");
+        seed_cache(&dir.join("test-usage.json"), &vec![5u32], 1234).unwrap();
+        let calls = Arc::new(AtomicUsize::new(0));
+        let c = calls.clone();
+        let p = Poller::new(
+            "test",
+            "test-usage.json",
+            P,
+            |v: &Vec<u32>| !v.is_empty(),
+            move || {
+                c.fetch_add(1, Ordering::SeqCst);
+                std::thread::sleep(Duration::from_secs(3));
+                Ok(vec![9u32])
+            },
+        )
+        .with_cache_dir(dir.clone());
+        let snap = p.poll(Duration::from_secs(15));
+        // The seeded data shows while the immediate refetch is in flight.
+        assert_eq!(snap.state.data, Some(vec![5]));
+        assert_eq!(snap.state.fetched_at, 1234);
+        assert!(snap.loading);
         assert_eq!(calls.load(Ordering::SeqCst), 1);
         let _ = std::fs::remove_dir_all(&dir);
     }

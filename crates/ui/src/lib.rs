@@ -125,6 +125,12 @@ impl Palette {
         self.shared.post(Msg::Toggle);
     }
 
+    /// Re-read the frecency file from disk (any thread, non-blocking) — used
+    /// after the v1 import replaced it.
+    pub fn reload_frecency(&self) {
+        self.shared.post(Msg::ReloadFrecency);
+    }
+
     /// Raw palette window handle (as `isize`), e.g. for posting test input.
     pub fn hwnd(&self) -> isize {
         self.shared.hwnd().0 as isize

@@ -85,3 +85,8 @@ Alt-drag, and the "Permissions & Diagnostics" settings page.
 
 ### Other
 - Automatic updates (check, download, verify, restart).
+- Seamless v1 → v2 migration: on the first launch v2 closes v1, imports every
+  setting that still has a v2 equivalent (config, Game Mode, panel toggles,
+  frecency with remapped ids, notes, user themes, usage caches, start at
+  login) and takes over the autostart entry; data of the removed features
+  above is reported, not imported. See README "Migrating from v1".

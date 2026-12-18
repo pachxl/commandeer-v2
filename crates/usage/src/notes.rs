@@ -3,7 +3,7 @@
 //! v1's JSON shape (`[{"id","title","content"}]`, newest first).
 
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex};
 
 use commandeer_core::{Confirm, Ctx, FieldKind, FormField, FormValues, Item, Provider, Step, StepKind, StepResult};
 use serde::{Deserialize, Serialize};
@@ -74,36 +74,11 @@ impl NoteStore {
         Ok(Some(note))
     }
 
-    /// One-time import: if this store has no file yet and a v1 `notes.json`
-    /// exists, copy it over (validated). Returns how many notes were imported.
-    pub fn import_v1_once(&self, candidates: &[PathBuf]) -> usize {
+    /// Replace every note (the v1 → v2 migration; ids and order are kept).
+    pub fn replace_all(&self, notes: &[Note]) -> Result<(), String> {
         let _g = WRITE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        if self.path.exists() {
-            return 0;
-        }
-        for src in candidates {
-            let Ok(bytes) = std::fs::read(src) else { continue };
-            let Ok(notes) = serde_json::from_slice::<Vec<Note>>(&bytes) else {
-                continue;
-            };
-            if self.save(&notes).is_ok() {
-                return notes.len();
-            }
-        }
-        0
+        self.save(notes)
     }
-}
-
-/// v1's app data dirs: identifier `dev.commandeer` (current) and the older
-/// `dev.commandeer.app` it migrated from.
-pub fn v1_note_paths() -> Vec<PathBuf> {
-    let Some(appdata) = std::env::var_os("APPDATA").map(PathBuf::from) else {
-        return Vec::new();
-    };
-    ["dev.commandeer", "dev.commandeer.app"]
-        .iter()
-        .map(|d| appdata.join(d).join("notes.json"))
-        .collect()
 }
 
 /// Random v4-style UUID (v1 used `crypto.randomUUID()`).
@@ -293,7 +268,6 @@ pub fn note_commands(store: &NoteStore) -> Vec<Item> {
 
 pub struct NotesProvider {
     store: NoteStore,
-    import: OnceLock<()>,
 }
 
 impl Default for NotesProvider {
@@ -306,7 +280,6 @@ impl NotesProvider {
     pub fn new() -> Self {
         NotesProvider {
             store: NoteStore::default_store(),
-            import: OnceLock::new(),
         }
     }
 }
@@ -316,12 +289,7 @@ impl Provider for NotesProvider {
         "notes"
     }
     fn commands(&self, _ctx: &Ctx) -> Vec<Item> {
-        self.import.get_or_init(|| {
-            let n = self.store.import_v1_once(&v1_note_paths());
-            if n > 0 {
-                eprintln!("notes: imported {n} note(s) from Commandeer v1");
-            }
-        });
+        // v1 notes are imported by the app's v1 → v2 migration, not here.
         note_commands(&self.store)
     }
 }
@@ -375,16 +343,17 @@ mod tests {
     }
 
     #[test]
-    fn imports_v1_notes_once() {
-        let dir = temp_dir("import");
-        let v1 = dir.join("v1-notes.json");
-        std::fs::write(&v1, r#"[{"id":"abc","title":"Old","content":"from v1"}]"#).unwrap();
-        let store = NoteStore::new(dir.join("v2").join("notes.json"));
-        assert_eq!(store.import_v1_once(&[dir.join("missing.json"), v1.clone()]), 1);
-        assert_eq!(store.load().unwrap()[0].id, "abc");
-        // Deleting everything must not trigger a re-import.
-        store.remove("abc").unwrap();
-        assert_eq!(store.import_v1_once(&[v1]), 0);
+    fn replace_all_overwrites_with_v1_shape() {
+        let dir = temp_dir("replace");
+        let store = NoteStore::new(dir.join("notes.json"));
+        store.add("Old v2 note", "gone after the import").unwrap();
+        let v1: Vec<Note> = serde_json::from_str(
+            r#"[{"id":"abc","title":"From v1","content":"x"},{"id":"def","title":"B","content":"y"}]"#,
+        )
+        .unwrap();
+        store.replace_all(&v1).unwrap();
+        assert_eq!(store.load().unwrap(), v1);
+        store.replace_all(&[]).unwrap();
         assert!(store.load().unwrap().is_empty());
         let _ = std::fs::remove_dir_all(&dir);
     }

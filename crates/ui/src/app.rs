@@ -447,6 +447,10 @@ impl App {
                 self.dirty = true;
             }
             Msg::NavigateTo(id) => self.navigate_to(id),
+            Msg::ReloadFrecency => {
+                self.frecency = Frecency::load();
+                self.reload_current();
+            }
             Msg::RootCommands { gen, provider, items } => {
                 if gen != self.root_gen {
                     return;
