@@ -74,7 +74,7 @@ fn main() {
         ..Config::default()
     };
     let ctx = Ctx::new(ConfigStore::in_memory(cfg), Arc::new(NullUi));
-    let provider = ScriptsProvider::without_seeding();
+    let provider = ScriptsProvider::new();
 
     let t = Instant::now();
     let items = provider.commands(&ctx);

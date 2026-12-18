@@ -1,7 +1,7 @@
 //! Dimensions and derived colours of v1's Default style (`src/index.css`,
 //! `lib/styles.ts`), in CSS pixels.
 
-use commandeer_core::{Color, Theme};
+use commandeer_core::{Color, Theme, Tone};
 
 pub const WIDTH: f32 = 669.0;
 /// Corner radius used to clip offscreen screenshots (DWM rounds the real window).
@@ -89,14 +89,13 @@ pub fn subtle(t: &Theme, alpha: f32) -> Color {
     }
 }
 
-/// Usage-bar colour by fraction (v1 system stats / usage panels).
-pub fn level_color(fraction: f32) -> Color {
-    if fraction >= 0.9 {
-        CRITICAL
-    } else if fraction >= 0.75 {
-        WARNING
-    } else {
-        HEALTHY
+/// Panel-row colour for a non-normal [`Tone`] (v1's usage warning / critical colours).
+/// `Tone::Normal` rows use the theme accent instead.
+pub fn tone_color(tone: Tone) -> Color {
+    match tone {
+        Tone::Danger => CRITICAL,
+        Tone::Warning => WARNING,
+        Tone::Normal => HEALTHY,
     }
 }
 

@@ -20,9 +20,10 @@ pub fn data_dir() -> PathBuf {
     ensure(env_dir("APPDATA").join(APP_DIR))
 }
 
-/// Local cache: `%LOCALAPPDATA%\Commandeer` — icon cache, transient screenshot frames, logs, updates.
+/// Local cache: `%LOCALAPPDATA%\CommandeerCache` — usage caches, logs, updates. (Not
+/// `%LOCALAPPDATA%\Commandeer`: that is v1's install folder and its uninstaller owns it.)
 pub fn cache_dir() -> PathBuf {
-    ensure(env_dir("LOCALAPPDATA").join(APP_DIR))
+    ensure(env_dir("LOCALAPPDATA").join("CommandeerCache"))
 }
 
 /// User themes: `<data>\themes\*.json`.

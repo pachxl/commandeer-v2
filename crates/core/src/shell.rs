@@ -7,7 +7,10 @@ use windows::Win32::Foundation::{HANDLE, HWND};
 use windows::Win32::System::DataExchange::{CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData};
 use windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
 use windows::Win32::UI::Shell::ShellExecuteW;
-use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+use windows::Win32::UI::WindowsAndMessaging::{
+    SetWindowPos, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOOWNERZORDER, SWP_NOSIZE, SWP_NOZORDER,
+    SWP_SHOWWINDOW, SW_SHOWNORMAL,
+};
 
 const CF_UNICODETEXT: u32 = 13;
 
@@ -42,6 +45,30 @@ pub fn set_clipboard_text(text: &str) -> Result<(), String> {
         })();
         let _ = CloseClipboard();
         result
+    }
+}
+
+/// Show one of our own windows (keeping its position, size and z-order).
+///
+/// Use this instead of `ShowWindow`: a process's first `ShowWindow` call may
+/// be replaced by the launcher's `STARTUPINFO.wShowWindow` (hidden when
+/// started hidden, minimized from a "Run: Minimized" shortcut), which would
+/// swallow whichever window happens to be shown first.
+pub fn show_window(hwnd: HWND, activate: bool) {
+    let mut flags = SWP_SHOWWINDOW | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER;
+    if !activate {
+        flags |= SWP_NOACTIVATE;
+    }
+    unsafe {
+        let _ = SetWindowPos(hwnd, HWND::default(), 0, 0, 0, 0, flags);
+    }
+}
+
+/// Hide one of our own windows (see [`show_window`] for why not `ShowWindow`).
+pub fn hide_window(hwnd: HWND) {
+    let flags = SWP_HIDEWINDOW | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOACTIVATE;
+    unsafe {
+        let _ = SetWindowPos(hwnd, HWND::default(), 0, 0, 0, 0, flags);
     }
 }
 

@@ -20,7 +20,7 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use commandeer_core::{Icon, PanelData, PanelRow};
+use commandeer_core::{Icon, PanelData, PanelRow, Tone};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
@@ -335,6 +335,7 @@ impl UsageRow {
             value: format!("{pct:.0}% used"),
             fraction: Some((pct / 100.0) as f32),
             hint: crate::time::format_reset(self.reset_ms, now),
+            tone: Tone::for_usage((pct / 100.0) as f32),
         }
     }
 }

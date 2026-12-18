@@ -51,11 +51,11 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetClientRect, GetMessageW, GetWindowLongPtrW,
     KillTimer, LoadCursorW, PostMessageW, PostQuitMessage, RegisterClassExW, SetCursor, SetForegroundWindow, SetTimer,
-    SetWindowLongPtrW, ShowWindow, TranslateMessage, CREATESTRUCTW, GWLP_USERDATA, HCURSOR, HTCLIENT, IDC_ARROW,
-    IDC_CROSS, MSG, SC_KEYMENU, SW_HIDE, SW_SHOW, SW_SHOWNA, WA_INACTIVE, WM_ACTIVATE, WM_CLOSE, WM_DESTROY,
-    WM_DISPLAYCHANGE, WM_DPICHANGED, WM_ERASEBKGND, WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE,
-    WM_NCCREATE, WM_NCDESTROY, WM_PAINT, WM_SETCURSOR, WM_SYSCHAR, WM_SYSCOMMAND, WM_SYSKEYDOWN, WM_SYSKEYUP, WM_TIMER,
-    WNDCLASSEXW, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+    SetWindowLongPtrW, TranslateMessage, CREATESTRUCTW, GWLP_USERDATA, HCURSOR, HTCLIENT, IDC_ARROW, IDC_CROSS, MSG,
+    SC_KEYMENU, WA_INACTIVE, WM_ACTIVATE, WM_CLOSE, WM_DESTROY, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_ERASEBKGND,
+    WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_NCCREATE, WM_NCDESTROY, WM_PAINT,
+    WM_SETCURSOR, WM_SYSCHAR, WM_SYSCOMMAND, WM_SYSKEYDOWN, WM_SYSKEYUP, WM_TIMER, WNDCLASSEXW, WS_EX_TOOLWINDOW,
+    WS_EX_TOPMOST, WS_POPUP,
 };
 
 use commandeer_core::Ctx;
@@ -338,10 +338,9 @@ fn reveal(cell: &RefCell<Overlay>) {
         (o.hwnd, o.script.is_some())
     };
     set_cloak(hwnd, true);
-    unsafe {
-        // Scripted runs must not steal the user's focus.
-        let _ = ShowWindow(hwnd, if scripted { SW_SHOWNA } else { SW_SHOW });
-    }
+    // Scripted runs must not steal the user's focus. Not ShowWindow: see
+    // `commandeer_core::shell::show_window`.
+    commandeer_core::shell::show_window(hwnd, !scripted);
     cell.borrow_mut().render();
     unsafe {
         let _ = DwmFlush();
@@ -407,7 +406,7 @@ fn cancel(cell: &RefCell<Overlay>) {
         o.hwnd
     };
     unsafe {
-        let _ = ShowWindow(hwnd, SW_HIDE);
+        commandeer_core::shell::hide_window(hwnd);
         let _ = DestroyWindow(hwnd);
     }
 }
@@ -430,9 +429,7 @@ fn finish(cell: &RefCell<Overlay>, copy_color: Option<String>) {
         (o.hwnd, o.frame.clone(), sel, strokes, o.use_clipboard)
     };
     // Hide first: the snip should feel instant even while we encode and copy.
-    unsafe {
-        let _ = ShowWindow(hwnd, SW_HIDE);
-    }
+    commandeer_core::shell::hide_window(hwnd);
     let result = save(&frame, sel, &strokes, copy_color.as_deref(), hwnd, use_clipboard);
     let mut o = cell.borrow_mut();
     match result {

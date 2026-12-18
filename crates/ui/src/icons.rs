@@ -22,6 +22,7 @@ pub fn glyph(name: &str) -> char {
         "bolt" => 0xE945,          // LightningBolt
         "brush" => 0xE771,         // Personalize
         "camera" => 0xE722,        // Camera
+        "chart" => 0xE9D2,         // AreaChart
         "check" => 0xE73E,         // CheckMark
         "chevron-right" => 0xE76C, // ChevronRight
         "clock" => 0xE823,         // Recent

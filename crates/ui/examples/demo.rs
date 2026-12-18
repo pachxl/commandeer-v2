@@ -487,6 +487,7 @@ impl Panel for Stats {
             value: format!("{:.0}%", f * 100.0),
             fraction: Some(f),
             hint: None,
+            tone: commandeer_core::Tone::for_usage(f),
         };
         PanelData {
             title: "System".into(),
@@ -521,18 +522,21 @@ impl Panel for Usage {
                     value: "42%".into(),
                     fraction: Some(0.42),
                     hint: Some("resets in 2h 13m".into()),
+                    tone: commandeer_core::Tone::Normal,
                 },
                 PanelRow {
                     label: "Codex · weekly".into(),
                     value: "78%".into(),
                     fraction: Some(0.78),
                     hint: Some("resets Mon 09:00".into()),
+                    tone: commandeer_core::Tone::Warning,
                 },
                 PanelRow {
                     label: "Plan".into(),
                     value: "Max".into(),
                     fraction: None,
                     hint: None,
+                    tone: commandeer_core::Tone::Normal,
                 },
             ],
             error: None,

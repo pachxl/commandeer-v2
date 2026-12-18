@@ -81,17 +81,19 @@ fn run_effects() {
     }
 }
 
+/// Show/hide go through `SetWindowPos(SWP_SHOWWINDOW / SWP_HIDEWINDOW)`, never
+/// `ShowWindow`: a process's first `ShowWindow` call may be replaced by the
+/// launcher's `STARTUPINFO.wShowWindow` (hidden, minimized, …), which would
+/// swallow the palette's first show.
 unsafe fn apply(e: Effect) {
     match e {
         Effect::Show { hwnd, x, y, w, h } => {
             SHOWING.with(|s| s.set(true));
-            let _ = SetWindowPos(hwnd, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE);
+            let _ = SetWindowPos(hwnd, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
             force_foreground(hwnd);
             SHOWING.with(|s| s.set(false));
         }
-        Effect::Hide(hwnd) => {
-            let _ = ShowWindow(hwnd, SW_HIDE);
-        }
+        Effect::Hide(hwnd) => hide_window(hwnd),
         Effect::Resize { hwnd, x, y, w, h } => {
             let _ = SetWindowPos(
                 hwnd,
@@ -106,9 +108,7 @@ unsafe fn apply(e: Effect) {
         Effect::ShowHud { hwnd, x, y, w, h } => {
             let _ = SetWindowPos(hwnd, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
         }
-        Effect::HideHud(hwnd) => {
-            let _ = ShowWindow(hwnd, SW_HIDE);
-        }
+        Effect::HideHud(hwnd) => hide_window(hwnd),
         Effect::Capture(hwnd) => {
             windows::Win32::UI::Input::KeyboardAndMouse::SetCapture(hwnd);
         }
@@ -119,6 +119,10 @@ unsafe fn apply(e: Effect) {
             force_foreground(hwnd);
         }
     }
+}
+
+unsafe fn hide_window(hwnd: HWND) {
+    commandeer_core::shell::hide_window(hwnd);
 }
 
 /// Show `hwnd` and take keyboard focus even when another process owns the
@@ -133,7 +137,9 @@ pub unsafe fn force_foreground(hwnd: HWND) {
         GetWindowThreadProcessId(fg, None)
     };
     let attached = fg_thread != 0 && fg_thread != our && AttachThreadInput(fg_thread, our, BOOL(1)).as_bool();
-    let _ = ShowWindow(hwnd, SW_SHOW);
+    if !IsWindowVisible(hwnd).as_bool() {
+        commandeer_core::shell::show_window(hwnd, false);
+    }
     let _ = BringWindowToTop(hwnd);
     let _ = SetForegroundWindow(hwnd);
     let _ = SetFocus(hwnd);

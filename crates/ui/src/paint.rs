@@ -4,7 +4,7 @@
 
 use std::time::Instant;
 
-use commandeer_core::{Color, FieldKind, Icon, Item, PanelData, StepKind, Theme, ToastKind};
+use commandeer_core::{Color, FieldKind, Icon, Item, PanelData, StepKind, Theme, ToastKind, Tone};
 use windows::Win32::Graphics::Direct2D::{ID2D1DeviceContext, ID2D1SolidColorBrush};
 
 use crate::app::{action_label, App, Body, Drag, Hit, PaintOut, Row, BUSY_GRACE};
@@ -1802,9 +1802,9 @@ impl App {
         let label_st = TextStyle::mono(11.0);
         let val_st = TextStyle::mono(10.0);
         let frac = row.fraction.map(|f| f.clamp(0.0, 1.0));
-        let val_color = match frac {
-            Some(f) if f >= 0.75 => level_color(f),
-            _ => t.text,
+        let (val_color, bar_color) = match row.tone {
+            Tone::Normal => (t.text, t.accent),
+            tone => (tone_color(tone), tone_color(tone)),
         };
         // Right side: "hint · value".
         let vw = self.fx.measure(&row.value, val_st);
@@ -1848,7 +1848,7 @@ impl App {
         if let Some(f) = frac {
             let track = Rect::new(r.x, r.y + 19.0, r.w, 4.0);
             p.fill_round(track, 2.0, subtle(t, 0.08));
-            p.fill_round(Rect::new(track.x, track.y, track.w * f, 4.0), 2.0, level_color(f));
+            p.fill_round(Rect::new(track.x, track.y, track.w * f, 4.0), 2.0, bar_color);
         }
     }
 

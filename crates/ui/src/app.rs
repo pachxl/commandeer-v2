@@ -148,6 +148,9 @@ pub struct ConfirmState {
 pub struct LiveState {
     pub in_flight: bool,
     pub next_due: Option<Instant>,
+    /// A forced refresh arrived while a fetch was in flight: fetch again as
+    /// soon as it lands (its result may predate the refresh).
+    pub force_again: bool,
 }
 
 #[derive(Default)]
@@ -595,8 +598,16 @@ impl App {
                     Err(e) => format!("⚠ {e}"),
                 };
                 self.live_cache.insert(key.clone(), text);
+                let mut again = false;
                 if let Some(st) = self.live_state.get_mut(&key) {
                     st.in_flight = false;
+                    if std::mem::take(&mut st.force_again) {
+                        st.next_due = None;
+                        again = true;
+                    }
+                }
+                if again {
+                    self.poll(false);
                 }
                 self.dirty = true;
             }
@@ -1188,6 +1199,14 @@ impl App {
     pub fn pop(&mut self) {
         if let Some(old) = self.nav.pop() {
             self.exit_level(old);
+            // Re-query whatever is revealed so labels, badges and sublabels
+            // changed by the popped step (settings, notes, …) are never stale:
+            // providers at the root, the loader of a list / slider-list step.
+            if self.nav.depth() == 0 {
+                self.refresh_root();
+            } else if matches!(self.nav.top().body, Body::List { .. } | Body::SliderList { .. }) {
+                self.load_top();
+            }
             self.after_level_change();
         }
     }
@@ -1342,8 +1361,29 @@ impl App {
             StepResult::Push(step) => self.push_step(step, false),
             StepResult::Replace(step) => self.push_step(step, true),
             StepResult::Pop => self.pop(),
-            StepResult::Reload => self.reload_current(),
+            StepResult::Reload => {
+                self.reload_current();
+                self.refresh_visible_live();
+            }
         }
+    }
+
+    /// Re-fetch the live output of every on-screen row now (after `StepResult::Reload`,
+    /// e.g. an inline script's "Enter forces refresh").
+    fn refresh_visible_live(&mut self) {
+        let (first, last) = self.visible_row_range();
+        let keys: Vec<String> = self.rows[first..last]
+            .iter()
+            .filter_map(|r| r.item.live.as_ref().map(|l| l.key.clone()))
+            .collect();
+        for key in keys {
+            let st = self.live_state.entry(key).or_default();
+            st.next_due = None;
+            if st.in_flight {
+                st.force_again = true;
+            }
+        }
+        self.poll(false);
     }
 
     /// Selection moved by the user (keyboard/hover): fire `on_highlight`.
@@ -1594,6 +1634,30 @@ impl App {
             None
         });
         self.dirty = true;
+    }
+
+    /// Ctrl+G: flip Game Mode (the app re-registers the toggle hotkey on the
+    /// config change) and refresh the current view so its state is current.
+    pub fn toggle_game_mode(&mut self) {
+        let mut on = false;
+        self.config.update(|c| {
+            c.game_mode = !c.game_mode;
+            on = c.game_mode;
+        });
+        let cfg = self.config.get();
+        let msg = if on {
+            format!(
+                "Game Mode on \u{2014} toggle hotkey is {}",
+                or_none(&cfg.global_hotkey_game)
+            )
+        } else {
+            format!(
+                "Game Mode off \u{2014} toggle hotkey is {}",
+                or_none(&cfg.global_hotkey)
+            )
+        };
+        self.toast(msg, ToastKind::Success);
+        self.reload_current();
     }
 
     // ── Toasts / HUD ───────────────────────────────────────────────────────
@@ -1859,6 +1923,14 @@ pub struct PaintOut {
 /// provider legitimately returning nothing is encoded as a single sentinel-free
 /// empty list *plus* a marker item.
 const EMPTY_MARKER: &str = "\u{0}commandeer-empty";
+
+fn or_none(hotkey: &str) -> &str {
+    if hotkey.is_empty() {
+        "not set"
+    } else {
+        hotkey
+    }
+}
 
 fn wrap_items(items: Vec<Item>) -> Vec<Item> {
     if items.is_empty() {

@@ -65,7 +65,7 @@ impl Fixture {
             dir,
             ctx,
             ui,
-            provider: ScriptsProvider::without_seeding(),
+            provider: ScriptsProvider::new(),
         }
     }
     /// Write a script; `.ps1` gets a UTF-8 BOM so Windows PowerShell reads non-ASCII text correctly.

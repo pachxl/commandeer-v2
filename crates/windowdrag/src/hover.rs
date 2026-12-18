@@ -26,9 +26,8 @@ use windows::Win32::Graphics::Gdi::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, GetAncestor, GetCursorPos, GetWindowRect, IsWindowVisible,
-    IsZoomed, KillTimer, RegisterClassW, SetTimer, ShowWindow, UpdateLayeredWindow, WindowFromPoint, GA_ROOT, SW_HIDE,
-    SW_SHOWNA, ULW_ALPHA, WM_TIMER, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
-    WS_EX_TRANSPARENT, WS_POPUP,
+    IsZoomed, KillTimer, RegisterClassW, SetTimer, UpdateLayeredWindow, WindowFromPoint, GA_ROOT, ULW_ALPHA, WM_TIMER,
+    WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
 };
 
 use crate::geometry::{self, Mode, SnapKind};
@@ -121,7 +120,7 @@ pub(crate) unsafe fn hide_indicator() {
     }
     let hwnd = to_hwnd(IND_HWND.load(Ordering::Relaxed));
     if !hwnd.0.is_null() {
-        let _ = ShowWindow(hwnd, SW_HIDE);
+        commandeer_core::shell::hide_window(hwnd);
     }
 }
 
@@ -310,6 +309,6 @@ unsafe fn paint_indicator(vb: RECT, ah: i32, av: i32, maximized: bool, active_al
     }
 
     if !IND_VISIBLE.swap(true, Ordering::Relaxed) {
-        let _ = ShowWindow(hwnd, SW_SHOWNA);
+        commandeer_core::shell::show_window(hwnd, false);
     }
 }

@@ -65,6 +65,7 @@ pub const ICON_NAMES: &[&str] = &[
     "bolt",
     "brush",
     "camera",
+    "chart",
     "check",
     "chevron-right",
     "clock",
@@ -164,7 +165,10 @@ pub struct Item {
     pub accessories: Vec<Accessory>,
     /// Key/value rows in the detail pane.
     pub metadata: Vec<(String, String)>,
-    /// Free text (lightweight markdown: `#` headings, `-` bullets, `code`) in the detail pane.
+    /// Free text in the detail pane, lightweight markdown: `#` headings, `-`/`1.`
+    /// bullets, `> quotes`, `---` rules, `` `code` ``, `**bold**`, `*italic*` and
+    /// fenced code blocks (a closing fence must be at least as long as the
+    /// opening one, so output containing ```` ``` ```` can be wrapped in ```` ```` ````).
     pub detail: Option<String>,
     /// Footer label for Enter, e.g. "Run Script". Defaults to "Open"/"Run".
     pub action_label: Option<String>,
@@ -396,6 +400,29 @@ pub trait Provider: Send + Sync {
     }
 }
 
+/// Severity of a [`PanelRow`]: the UI draws its bar (and value) in the theme
+/// accent, a warning colour or a danger colour.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Tone {
+    #[default]
+    Normal,
+    Warning,
+    Danger,
+}
+
+impl Tone {
+    /// v1's usage thresholds: Warning from 75 %, Danger from 90 %.
+    pub fn for_usage(fraction: f32) -> Tone {
+        if fraction >= 0.9 {
+            Tone::Danger
+        } else if fraction >= 0.75 {
+            Tone::Warning
+        } else {
+            Tone::Normal
+        }
+    }
+}
+
 /// One line of a status panel.
 #[derive(Clone, Debug, Default)]
 pub struct PanelRow {
@@ -405,6 +432,8 @@ pub struct PanelRow {
     pub fraction: Option<f32>,
     /// Small dim text, e.g. "resets in 2h 14m".
     pub hint: Option<String>,
+    /// Bar/value colour (see [`Tone::for_usage`]).
+    pub tone: Tone,
 }
 
 #[derive(Clone, Debug, Default)]

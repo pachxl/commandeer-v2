@@ -218,6 +218,17 @@ impl App {
             self.escape();
             return true;
         }
+        // v1's palette shortcut: Ctrl+G toggles Game Mode (not in text forms).
+        if vk.0 == u16::from(b'G')
+            && m.ctrl
+            && !m.alt
+            && !m.shift
+            && !m.win
+            && !matches!(self.nav.top().body, Body::Form { .. })
+        {
+            self.toggle_game_mode();
+            return true;
+        }
         match &self.nav.top().body {
             Body::Root | Body::List { .. } => self.list_key(vk, m),
             Body::Input => self.input_key(vk, m),

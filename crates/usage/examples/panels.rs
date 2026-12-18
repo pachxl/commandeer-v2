@@ -1,7 +1,7 @@
 //! Calls each usage panel's `refresh` and prints the rendered rows/errors.
 //! Prints only what the panel would display (never credentials).
 //!
-//! Note: a successful fetch is cached under `%LOCALAPPDATA%\Commandeer` and
+//! Note: a successful fetch is cached under `%LOCALAPPDATA%\CommandeerCache` and
 //! starts the normal 5-minute cooldown, so re-running soon shows cached data.
 
 use std::sync::Arc;

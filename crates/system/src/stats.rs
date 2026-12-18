@@ -9,7 +9,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use commandeer_core::config::panel_ids;
-use commandeer_core::{Ctx, Icon, Panel, PanelData, PanelRow};
+use commandeer_core::{Ctx, Icon, Panel, PanelData, PanelRow, Tone};
 use windows::core::w;
 use windows::Win32::Foundation::FILETIME;
 use windows::Win32::System::Performance::{
@@ -302,6 +302,7 @@ pub fn rows(s: &Stats) -> Vec<PanelRow> {
         value: s.cpu.map(pct).unwrap_or_else(|| "—".into()),
         fraction: s.cpu.map(|c| (c / 100.0).clamp(0.0, 1.0)),
         hint: None,
+        tone: s.cpu.map_or(Tone::Normal, |c| Tone::for_usage(c / 100.0)),
     }];
     if s.mem_total > 0 {
         let p = (s.mem_used as f64 / s.mem_total as f64 * 100.0) as f32;
@@ -310,6 +311,7 @@ pub fn rows(s: &Stats) -> Vec<PanelRow> {
             value: format!("{}/{} GB · {}", gb(s.mem_used), gb(s.mem_total), pct(p)),
             fraction: Some((p / 100.0).clamp(0.0, 1.0)),
             hint: None,
+            tone: Tone::for_usage(p / 100.0),
         });
     } else {
         rows.push(PanelRow {
@@ -324,6 +326,7 @@ pub fn rows(s: &Stats) -> Vec<PanelRow> {
             value: pct(g),
             fraction: Some((g / 100.0).clamp(0.0, 1.0)),
             hint: None,
+            tone: Tone::for_usage(g / 100.0),
         });
     }
     rows

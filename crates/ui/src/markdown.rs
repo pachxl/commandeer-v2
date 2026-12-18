@@ -1,5 +1,6 @@
 //! Lightweight markdown for the detail pane (`Item::detail`): `#` headings,
-//! `-`/`*` bullets, `1.` numbered items, `` `code` ``, fenced code blocks,
+//! `-`/`*` bullets, `1.` numbered items, `` `code` ``, fenced code blocks
+//! (closed by a fence at least as long as the opening one),
 //! `> quotes`, `---` rules, `**bold**` and `*italic*`. Line breaks inside a
 //! paragraph are kept (script output is often line-oriented).
 
@@ -37,9 +38,14 @@ pub fn parse(src: &str) -> Vec<Block> {
         let t = line.trim_start();
         if t.starts_with("```") {
             flush(&mut para, &mut out);
+            // The closing fence must be at least as long as the opening one
+            // (and carry no info string), so output containing ``` can be
+            // wrapped in a longer fence.
+            let open = t.chars().take_while(|&c| c == '`').count();
             let mut code = Vec::new();
             for l in lines.by_ref() {
-                if l.trim_start().starts_with("```") {
+                let lt = l.trim();
+                if lt.len() >= open && lt.chars().all(|c| c == '`') {
                     break;
                 }
                 code.push(l.trim_end());
@@ -193,6 +199,19 @@ mod tests {
         );
         assert_eq!(inline("a * b `unclosed"), vec![t("a * b `unclosed")]);
         assert_eq!(plain(&inline("x `y` z")), "x y z");
+    }
+
+    #[test]
+    fn closing_fence_matches_opening_length() {
+        let md = "````\nhas ``` inside\n```\nstill code\n````\nafter";
+        let b = parse(md);
+        assert_eq!(b[0], Block::Code("has ``` inside\n```\nstill code".into()));
+        assert_eq!(b[1], Block::Paragraph(vec![t("after")]));
+        // An info string after backticks is not a closing fence.
+        let b = parse("```\n```rust\n```");
+        assert_eq!(b, vec![Block::Code("```rust".into())]);
+        // Longer closing fences close a shorter opening one.
+        assert_eq!(parse("```\nx\n`````"), vec![Block::Code("x".into())]);
     }
 
     #[test]

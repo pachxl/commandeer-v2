@@ -13,7 +13,6 @@ pub mod scan;
 pub mod text;
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use commandeer_core::{paths, Ctx, Item, Provider, Theme};
@@ -23,13 +22,16 @@ pub use items::{item_id, root_items};
 pub use meta::{parse_metadata, parse_refresh_time, Metadata, Mode};
 pub use scan::{scan, Entry, Folder, Script};
 
-/// Example written into a freshly created default scripts folder (v1's Windows starter).
+/// v1's Windows starter script. v1 retired first-run seeding (v1 commit
+/// 88a7d0f) and v2 never seeds either: the provider does not create or write
+/// to the scripts folder. Kept for tests and as a documented example.
 pub const EXAMPLE_SCRIPT_NAME: &str = "current-time.ps1";
 pub const EXAMPLE_SCRIPT: &str = "# @raycast.schemaVersion 1\n# @raycast.title Current Time\n# @raycast.description Show the current local date and time\n# @raycast.icon clock\n# @raycast.mode inline\n# @vicinae.refreshTime 1m\n# @vicinae.keywords [\"date\", \"time\", \"clock\"]\n\nGet-Date -Format 'ddd dd MMM · HH:mm'\n";
 
-/// First run: if `dir` does not exist, create it and write the example script
-/// (UTF-8 with BOM so Windows PowerShell reads the `·` correctly). Returns
-/// whether anything was written. An existing folder is never touched.
+/// Create `dir` with the example script if it does not exist (UTF-8 with BOM
+/// so Windows PowerShell reads the `·` correctly). Returns whether anything
+/// was written. An existing folder is never touched. Not called by the
+/// provider (see [`EXAMPLE_SCRIPT`]); used by tests.
 pub fn seed_scripts_dir(dir: &Path) -> std::io::Result<bool> {
     if dir.exists() {
         return Ok(false);
@@ -63,24 +65,12 @@ struct Cache {
 /// lists directories (no file reads) and rebuilds when something changed.
 pub struct ScriptsProvider {
     cache: Mutex<Option<Cache>>,
-    seed_checked: AtomicBool,
-    seed_default_dir: bool,
 }
 
 impl ScriptsProvider {
     pub fn new() -> Self {
         ScriptsProvider {
             cache: Mutex::new(None),
-            seed_checked: AtomicBool::new(false),
-            seed_default_dir: true,
-        }
-    }
-
-    /// A provider that never creates the default scripts folder (tests, tools).
-    pub fn without_seeding() -> Self {
-        ScriptsProvider {
-            seed_default_dir: false,
-            ..ScriptsProvider::new()
         }
     }
 
@@ -132,14 +122,6 @@ impl Provider for ScriptsProvider {
     fn commands(&self, ctx: &Ctx) -> Vec<Item> {
         let cfg = ctx.config.get();
         let dir = scripts_dir(&cfg.scripts_dir);
-        if self.seed_default_dir
-            && !self.seed_checked.swap(true, Ordering::Relaxed)
-            && dir == paths::default_scripts_dir()
-        {
-            if let Err(e) = seed_scripts_dir(&dir) {
-                eprintln!("scripts: couldn't create {}: {e}", dir.display());
-            }
-        }
         self.items_for(&dir, &cfg.theme)
     }
 }
