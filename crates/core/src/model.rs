@@ -157,6 +157,8 @@ pub struct Item {
     /// Extra fuzzy-search terms.
     pub keywords: Vec<String>,
     /// Section/folder name shown as the sublabel prefix in search results.
+    /// Sectioned items are kept off the unfiltered root list (the front page,
+    /// which shows only the user's scripts); they appear once you type.
     pub section: Option<String>,
     /// Hidden from the unfiltered root list; only found by typing.
     pub search_only: bool,

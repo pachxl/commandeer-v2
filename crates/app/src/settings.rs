@@ -39,7 +39,10 @@ impl Provider for SettingsProvider {
     }
 
     fn commands(&self, _ctx: &Ctx) -> Vec<Item> {
+        // Search-only: the front page holds only the user's own commands;
+        // Settings is one word away and in the tray menu.
         vec![Item::new(SETTINGS_ID, "Settings")
+            .search_only()
             .sublabel("Configure Commandeer")
             .named_icon("gear")
             .keywords([

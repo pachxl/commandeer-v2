@@ -1034,7 +1034,7 @@ impl App {
             Body::Root if query.trim().is_empty() => self
                 .root_items
                 .iter()
-                .filter(|i| !i.search_only)
+                .filter(|i| shown_on_front_page(i))
                 .map(|i| Row {
                     item: i.clone(),
                     hl: Vec::new(),
@@ -2017,5 +2017,28 @@ mod tests {
             action_label(&Item::new("a", "A").action_label("Kill").action(|_| StepResult::Close)).as_deref(),
             Some("Kill")
         );
+    }
+}
+
+/// The unfiltered root list (the "front page") shows only the user's own
+/// commands: built-ins that belong to a section (System, Tools, Notes, …) and
+/// search-only items appear only once you type, as in v1.
+fn shown_on_front_page(item: &Item) -> bool {
+    !item.search_only && item.section.is_none()
+}
+
+#[cfg(test)]
+mod front_page_tests {
+    use super::*;
+
+    #[test]
+    fn only_unsectioned_visible_items_are_on_the_front_page() {
+        assert!(shown_on_front_page(&Item::new("script:FiveM.lnk", "FiveM")));
+        assert!(!shown_on_front_page(
+            &Item::new("volume:mixer", "Volume Mixer").section("System")
+        ));
+        assert!(!shown_on_front_page(
+            &Item::new("builtin:settings", "Settings").search_only()
+        ));
     }
 }
