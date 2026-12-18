@@ -60,10 +60,49 @@ impl Icon {
 
 /// Built-in icon names the UI must support. Feature crates should only use these.
 pub const ICON_NAMES: &[&str] = &[
-    "app", "arrow-left", "bolt", "brush", "camera", "check", "chevron-right", "clock", "code", "copy", "cpu",
-    "eye", "file", "folder", "gamepad", "gear", "globe", "keyboard", "kill", "link", "list", "lock", "memory",
-    "moon", "mute", "note", "palette", "plus", "power", "refresh", "scale", "screenshot", "script", "sparkle",
-    "speaker", "sun", "terminal", "trash", "update", "volume", "warning", "window", "x",
+    "app",
+    "arrow-left",
+    "bolt",
+    "brush",
+    "camera",
+    "check",
+    "chevron-right",
+    "clock",
+    "code",
+    "copy",
+    "cpu",
+    "eye",
+    "file",
+    "folder",
+    "gamepad",
+    "gear",
+    "globe",
+    "keyboard",
+    "kill",
+    "link",
+    "list",
+    "lock",
+    "memory",
+    "moon",
+    "mute",
+    "note",
+    "palette",
+    "plus",
+    "power",
+    "refresh",
+    "scale",
+    "screenshot",
+    "script",
+    "sparkle",
+    "speaker",
+    "sun",
+    "terminal",
+    "trash",
+    "update",
+    "volume",
+    "warning",
+    "window",
+    "x",
 ];
 
 /// A right-aligned badge on a row.
@@ -77,7 +116,10 @@ pub struct Accessory {
 
 impl Accessory {
     pub fn text(t: impl Into<String>) -> Self {
-        Accessory { text: Some(t.into()), ..Default::default() }
+        Accessory {
+            text: Some(t.into()),
+            ..Default::default()
+        }
     }
 }
 
@@ -135,7 +177,11 @@ pub struct Item {
 
 impl Item {
     pub fn new(id: impl Into<String>, label: impl Into<String>) -> Self {
-        Item { id: id.into(), label: label.into(), ..Default::default() }
+        Item {
+            id: id.into(),
+            label: label.into(),
+            ..Default::default()
+        }
     }
     pub fn sublabel(mut self, s: impl Into<String>) -> Self {
         self.sublabel = Some(s.into());
@@ -204,7 +250,14 @@ pub struct Step {
 impl Step {
     pub fn new(id: impl Into<String>, title: impl Into<String>, kind: StepKind) -> Self {
         let title = title.into();
-        Step { id: id.into(), placeholder: String::new(), title, icon: Icon::None, kind, on_exit: None }
+        Step {
+            id: id.into(),
+            placeholder: String::new(),
+            title,
+            icon: Icon::None,
+            kind,
+            on_exit: None,
+        }
     }
     pub fn placeholder(mut self, p: impl Into<String>) -> Self {
         self.placeholder = p.into();
@@ -220,7 +273,15 @@ impl Step {
     }
     /// Shorthand for a list step.
     pub fn list(id: impl Into<String>, title: impl Into<String>, load: LoadFn) -> Self {
-        Step::new(id, title, StepKind::List { load, grid_columns: None, refresh: None })
+        Step::new(
+            id,
+            title,
+            StepKind::List {
+                load,
+                grid_columns: None,
+                refresh: None,
+            },
+        )
     }
 }
 

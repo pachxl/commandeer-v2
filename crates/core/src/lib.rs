@@ -11,11 +11,14 @@
 //! block (spawn processes, call COM, do HTTP). Callbacks talk back to the UI
 //! only through [`Ctx`].
 
+#![allow(clippy::type_complexity)]
+
 mod builtin_themes;
 pub mod config;
 pub mod ctx;
 pub mod model;
 pub mod paths;
+pub mod shell;
 pub mod theme;
 
 pub use config::{Config, ConfigStore};

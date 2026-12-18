@@ -5,7 +5,9 @@ use std::path::PathBuf;
 const APP_DIR: &str = "Commandeer";
 
 fn env_dir(var: &str) -> PathBuf {
-    std::env::var_os(var).map(PathBuf::from).unwrap_or_else(std::env::temp_dir)
+    std::env::var_os(var)
+        .map(PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir)
 }
 
 fn ensure(p: PathBuf) -> PathBuf {
@@ -40,7 +42,10 @@ pub fn screenshots_dir() -> PathBuf {
 
 /// Read a JSON file from the data dir, returning `T::default()` if missing or invalid.
 pub fn read_json<T: serde::de::DeserializeOwned + Default>(name: &str) -> T {
-    std::fs::read(data_dir().join(name)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+    std::fs::read(data_dir().join(name))
+        .ok()
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or_default()
 }
 
 /// Atomically write a JSON file to the data dir (write temp + rename).

@@ -31,10 +31,22 @@ impl Color {
                 8 => (h(0, 2)?, h(2, 2)?, h(4, 2)?, h(6, 2)?),
                 _ => return None,
             };
-            return Some(Color::rgba(r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0, a as f32 / 255.0));
+            return Some(Color::rgba(
+                r as f32 / 255.0,
+                g as f32 / 255.0,
+                b as f32 / 255.0,
+                a as f32 / 255.0,
+            ));
         }
-        let inner = s.strip_prefix("rgba(").or_else(|| s.strip_prefix("rgb("))?.strip_suffix(')')?;
-        let parts: Vec<f32> = inner.split(',').map(|p| p.trim().parse::<f32>()).collect::<Result<_, _>>().ok()?;
+        let inner = s
+            .strip_prefix("rgba(")
+            .or_else(|| s.strip_prefix("rgb("))?
+            .strip_suffix(')')?;
+        let parts: Vec<f32> = inner
+            .split(',')
+            .map(|p| p.trim().parse::<f32>())
+            .collect::<Result<_, _>>()
+            .ok()?;
         let a = match parts.len() {
             3 => 1.0,
             4 => parts[3],
@@ -70,8 +82,17 @@ pub struct Theme {
 }
 
 const VAR_NAMES: [&str; 11] = [
-    "--bg", "--bg-tab", "--bg-hover", "--bg-select", "--bg-select-hover", "--bg-elevated", "--border",
-    "--border-strong", "--text", "--text-dim", "--accent",
+    "--bg",
+    "--bg-tab",
+    "--bg-hover",
+    "--bg-select",
+    "--bg-select-hover",
+    "--bg-elevated",
+    "--border",
+    "--border-strong",
+    "--text",
+    "--text-dim",
+    "--accent",
 ];
 
 impl Theme {
@@ -141,7 +162,9 @@ struct UserThemeFile {
 }
 
 fn load_user_themes() -> Vec<Theme> {
-    let Ok(rd) = std::fs::read_dir(crate::paths::themes_dir()) else { return Vec::new() };
+    let Ok(rd) = std::fs::read_dir(crate::paths::themes_dir()) else {
+        return Vec::new();
+    };
     let fallback = Theme::builtins().remove(0);
     let fallback_vals = [
         fallback.bg,
@@ -162,7 +185,9 @@ fn load_user_themes() -> Vec<Theme> {
         if path.extension().and_then(|e| e.to_str()) != Some("json") {
             continue;
         }
-        let Some(file) = std::fs::read(&path).ok().and_then(|b| serde_json::from_slice::<UserThemeFile>(&b).ok())
+        let Some(file) = std::fs::read(&path)
+            .ok()
+            .and_then(|b| serde_json::from_slice::<UserThemeFile>(&b).ok())
         else {
             continue;
         };

@@ -78,7 +78,7 @@ Alt-drag, and the "Permissions & Diagnostics" settings page.
   countdowns).
 
 ### Look and settings
-- 28 colour themes (+ user themes from `<data>\themes\*.json`), live preview.
+- 27 colour themes (+ user themes from `<data>\themes\*.json`), live preview.
 - Scale, window transparency, toggle / game / screenshot hotkeys, scripts
   directory, open data / scripts folder, start at login, automatic updates,
   per-panel toggles, reset to defaults, test screenshot capture.

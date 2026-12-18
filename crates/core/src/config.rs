@@ -107,12 +107,20 @@ impl ConfigStore {
             .ok()
             .and_then(|b| serde_json::from_slice(&b).ok())
             .unwrap_or_default();
-        ConfigStore { inner: Arc::new(RwLock::new(cfg.sanitize())), listeners: Default::default(), persist: true }
+        ConfigStore {
+            inner: Arc::new(RwLock::new(cfg.sanitize())),
+            listeners: Default::default(),
+            persist: true,
+        }
     }
 
     /// In-memory store that never touches disk (tests, demos).
     pub fn in_memory(cfg: Config) -> Self {
-        ConfigStore { inner: Arc::new(RwLock::new(cfg)), listeners: Default::default(), persist: false }
+        ConfigStore {
+            inner: Arc::new(RwLock::new(cfg)),
+            listeners: Default::default(),
+            persist: false,
+        }
     }
 
     /// Snapshot of the current config.
